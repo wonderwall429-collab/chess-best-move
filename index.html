@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>최선수 번역기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#ECF0EE; --surface:#F8FAF9; --ink:#18231F; --muted:#56645E; --line:#C9D3CE;
+  --sq-light:#E6EAD9; --sq-dark:#7D9B83; --sel:#F2D45C;
+  --accent:#234E3E; --on-accent:#F8FAF9; --disabled:#B9C3BE;
+  --best:#1E8A4F; --mine:#D9701A; --danger:#C2362B; --warn:#B8860B;
+  --good-bg:#DDF0E3; --inacc-bg:#F6EBC4; --mist-bg:#F8DEC6; --blun-bg:#F6D3CF;
+  --white-piece:#FFFFFF; --black-piece:#1B211F;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#121816; --surface:#1A2320; --ink:#E4EBE7; --muted:#9AAAA3; --line:#2E3A35;
+    --sq-light:#C9CFBE; --sq-dark:#5F7D66; --sel:#D9BE45;
+    --accent:#86C9A8; --on-accent:#10201A; --disabled:#3A4842;
+    --best:#45C47D; --mine:#F39A47; --danger:#F06A5E; --warn:#E0B84A;
+    --good-bg:#1F3A2A; --inacc-bg:#3A3319; --mist-bg:#3E2A19; --blun-bg:#43201D;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121816; --surface:#1A2320; --ink:#E4EBE7; --muted:#9AAAA3; --line:#2E3A35;
+  --sq-light:#C9CFBE; --sq-dark:#5F7D66; --sel:#D9BE45;
+  --accent:#86C9A8; --on-accent:#10201A; --disabled:#3A4842;
+  --best:#45C47D; --mine:#F39A47; --danger:#F06A5E; --warn:#E0B84A;
+  --good-bg:#1F3A2A; --inacc-bg:#3A3319; --mist-bg:#3E2A19; --blun-bg:#43201D;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1040px; margin:0 auto; padding:28px 20px 48px}
+header h1{font-size:clamp(26px,4.4vw,36px); line-height:1.2; margin:0 0 6px; font-weight:700; letter-spacing:-0.01em}
+header p{margin:0; color:var(--muted)}
+
+.input{margin:24px 0 20px}
+.input label{display:block; font-weight:500; margin-bottom:6px}
+.row{display:flex; gap:8px; flex-wrap:wrap}
+#fen{
+  flex:1 1 320px; min-width:0; font:inherit; font-size:15px; padding:12px 14px;
+  border:1.5px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink);
+}
+#fen:focus{outline:none; border-color:var(--accent)}
+#fen.bad{border-color:var(--danger)}
+button{font:inherit; cursor:pointer}
+.btn{
+  border:0; border-radius:10px; padding:12px 20px; font-weight:700;
+  background:var(--accent); color:var(--on-accent);
+}
+.btn:disabled{background:var(--disabled); cursor:not-allowed}
+.btn.ghost{background:transparent; color:var(--ink); border:1.5px solid var(--line); font-weight:500}
+.btn:focus-visible,.linkbtn:focus-visible,.sq:focus-visible{outline:3px solid var(--sel); outline-offset:2px}
+.linkbtn{background:none; border:0; padding:4px 0; color:var(--muted); text-decoration:underline; text-underline-offset:3px; font-size:14px}
+.msg{margin:8px 0 0; font-size:14px; min-height:0}
+.msg.err{color:var(--danger)}
+.notice{margin-top:10px; padding:10px 14px; border-radius:10px; background:var(--surface); border:1px solid var(--line); color:var(--muted); font-size:14px}
+
+.stage{display:grid; grid-template-columns:minmax(0,520px) minmax(0,1fr); gap:28px; align-items:start}
+@media (max-width:820px){ .stage{grid-template-columns:minmax(0,1fr)} }
+
+.boardcol{display:flex; gap:8px}
+.evalbar{position:relative; width:14px; border-radius:7px; overflow:hidden; background:var(--black-piece); border:1px solid var(--line)}
+.evalbar .fill{position:absolute; left:0; right:0; bottom:0; height:50%; background:#F2F4F3; transition:height .5s ease}
+.boardbox{position:relative; flex:1; aspect-ratio:1/1; border-radius:6px; overflow:hidden; box-shadow:0 0 0 1px var(--line)}
+.board{display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); width:100%; height:100%; touch-action:none; user-select:none; -webkit-user-select:none}
+.sq{position:relative; border:0; padding:0; margin:0; display:flex; align-items:center; justify-content:center; cursor:default}
+.sq.light{background:var(--sq-light)} .sq.dark{background:var(--sq-dark)}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--sel)}
+.sq.movable{cursor:grab}
+.sq .dot{position:absolute; width:26%; height:26%; border-radius:50%; background:rgba(20,30,26,.28); pointer-events:none}
+.sq .ring{position:absolute; inset:6%; border-radius:50%; box-shadow:inset 0 0 0 4px rgba(20,30,26,.28); pointer-events:none}
+.coord{position:absolute; font-size:clamp(9px,1.6vw,11px); font-weight:500; pointer-events:none; line-height:1}
+.coord.rank{left:3px; top:3px} .coord.file{right:3px; bottom:2px}
+.sq.light .coord{color:#5F7D66} .sq.dark .coord{color:#E6EAD9}
+.pc{
+  font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2","Noto Sans Symbols",serif;
+  font-size:clamp(30px,8.4vw,52px); line-height:1; pointer-events:none;
+}
+.pc.w{color:var(--white-piece); text-shadow:0 0 1px #000,1px 0 0 #1B211F,-1px 0 0 #1B211F,0 1px 0 #1B211F,0 -1px 0 #1B211F,1px 1px 0 #1B211F,-1px -1px 0 #1B211F,1px -1px 0 #1B211F,-1px 1px 0 #1B211F}
+.pc.b{color:var(--black-piece); text-shadow:0 0 1px rgba(255,255,255,.35)}
+.pc.lift{opacity:.3}
+.dragghost{position:fixed; z-index:50; pointer-events:none; transform:translate(-50%,-50%)}
+#arrows{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+#arrows .a-best{stroke:var(--best); fill:var(--best)}
+#arrows .a-mine{stroke:var(--mine); fill:var(--mine)}
+.overlay{position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(120,130,126,.55); color:#fff; font-weight:700; font-size:18px; text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.overlay.on{display:flex}
+.evtext{margin:8px 0 0 22px; font-size:14px; color:var(--muted)}
+.evtext b{color:var(--ink); font-variant-numeric:tabular-nums}
+
+.panel{min-width:0}
+.empty{color:var(--muted); padding:8px 0}
+.empty strong{display:block; color:var(--ink); font-size:18px; margin-bottom:4px}
+.bestlabel{font-size:14px; color:var(--muted); margin:0}
+.san{font-size:clamp(56px,10vw,88px); font-weight:700; line-height:1; letter-spacing:-0.02em; color:var(--best); margin:4px 0 12px; font-variant-numeric:tabular-nums}
+.tags{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; min-height:28px}
+.tag{font-size:13px; font-weight:500; padding:3px 10px; border-radius:999px; border:1.5px solid var(--best); color:var(--ink)}
+.explain{font-size:17px; line-height:1.75; margin:0 0 10px; max-width:60ch}
+.explain.waiting{color:var(--muted)}
+.explain.flash{animation:flash 1.2s ease}
+@keyframes flash{0%{background:var(--good-bg)}100%{background:transparent}}
+.pv{font-size:14px; color:var(--muted); margin:0 0 18px; word-break:keep-all}
+.pv span{color:var(--ink); font-variant-numeric:tabular-nums}
+.actions{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px}
+.errbox{border-radius:10px; padding:12px 14px; background:var(--blun-bg); color:var(--ink); margin:0 0 16px}
+.errbox p{margin:0 0 8px}
+.compare{border-top:1.5px solid var(--line); padding-top:16px}
+.compare .hint{color:var(--muted); margin:0}
+.badge{display:inline-block; font-weight:700; padding:4px 12px; border-radius:8px; margin-right:8px}
+.badge.good{background:var(--good-bg); color:var(--best)}
+.badge.inacc{background:var(--inacc-bg); color:var(--warn)}
+.badge.mist{background:var(--mist-bg); color:var(--mine)}
+.badge.blun{background:var(--blun-bg); color:var(--danger)}
+.diff{font-variant-numeric:tabular-nums; font-weight:500}
+.mymove{margin:10px 0 8px}
+.mymove .lbl{color:var(--mine); font-weight:700}
+.toast{font-size:14px; color:var(--danger); min-height:22px; margin:6px 0 0 22px}
+[hidden]{display:none !important}
+.steps{display:flex; flex-wrap:wrap; gap:6px 18px; margin:14px 0 0; padding:0; list-style:none; color:var(--muted); font-size:14px}
+.steps b{color:var(--ink); font-weight:500}
+.examples{margin-top:12px}
+.examples .exl{font-size:13px; color:var(--muted); margin:0 0 6px}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font:inherit; font-size:13px; padding:6px 12px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip:focus-visible{outline:3px solid var(--sel); outline-offset:2px}
+.chip small{color:var(--muted); margin-left:4px}
+.src{font-size:12px; color:var(--muted); margin:-4px 0 12px}
+.trytip{font-size:14px; margin:8px 0 0; padding:8px 12px; border-radius:8px; background:var(--inacc-bg)}
+footer{margin-top:40px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--muted)}
+footer p{margin:2px 0}
+details.howfen{margin-top:8px; font-size:14px; color:var(--muted)}
+details.howfen summary{cursor:pointer}
+details.howfen p{margin:6px 0 0}
+@media (prefers-reduced-motion: reduce){ .evalbar .fill{transition:none} .explain.flash{animation:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>이 수, 왜 최선이야?</h1>
+    <p>FEN 한 줄만 붙여넣으면 엔진의 최선수를 말로 풀어 줄게. 가입은 필요 없어.</p>
+    <ol class="steps">
+      <li><b>①</b> FEN 붙여넣기</li>
+      <li><b>②</b> 분석하기 → 최선수와 이유 확인</li>
+      <li><b>③</b> 내 수랑 비교하기 → 내가 둔 수 움직이기</li>
+    </ol>
+  </header>
+
+  <section class="input">
+    <label for="fen">포지션 (FEN)</label>
+    <div class="row">
+      <input id="fen" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Chess.com 분석 화면에서 FEN을 복사해서 붙여넣어 줘">
+      <button class="btn" id="analyzeBtn" disabled>분석하기</button>
+    </div>
+    <p class="msg err" id="fenErr" hidden></p>
+    <div class="notice" id="overNotice" hidden></div>
+    <details class="howfen">
+      <summary>FEN은 어디서 찾아?</summary>
+      <p>Chess.com에서 대국을 열고 분석(복기) 화면 → 공유 버튼 → FEN을 복사하면 돼. 궁금한 장면까지 수를 넘긴 다음 복사해야 그 장면이 들어가.</p>
+    </details>
+    <div class="examples">
+      <p class="exl">FEN이 없으면 예시 포지션으로 해 봐 (누르면 바로 분석해)</p>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+
+  <main class="stage">
+    <div>
+      <div class="boardcol">
+        <div class="evalbar" aria-hidden="true"><div class="fill" id="evalFill"></div></div>
+        <div class="boardbox">
+          <div class="board" id="board" role="grid" aria-label="체스보드"></div>
+          <svg id="arrows" viewBox="0 0 800 800" aria-hidden="true">
+            <defs>
+              <marker id="hd-best" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="a-best" stroke="none"/></marker>
+              <marker id="hd-mine" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="a-mine" stroke="none"/></marker>
+            </defs>
+            <g id="arrowLayer"></g>
+          </svg>
+          <div class="overlay" id="overlay">엔진이 생각 중이야…</div>
+        </div>
+      </div>
+      <p class="evtext" id="evText"></p>
+      <p class="toast" id="toast" aria-live="polite"></p>
+    </div>
+
+    <aside class="panel" aria-live="polite">
+      <div class="empty" id="emptyState">
+        <strong>분석하면 여기에 최선수와 그 이유가 나와.</strong>
+        복기하다가 막힌 장면의 FEN을 넣어 봐. 엔진이 최선수를 찾고, 왜 그 수인지 말로 풀어 줄 거야.
+      </div>
+
+      <div class="errbox" id="errBox" hidden>
+        <p id="errText">분석하다가 문제가 생겼어. 다시 한번 해 볼래?</p>
+        <button class="btn" id="retryBtn">다시 시도</button>
+      </div>
+
+      <div id="result" hidden>
+        <p class="bestlabel" id="bestLabel">최선수</p>
+        <div class="san" id="san"></div>
+        <div class="tags" id="tags"></div>
+        <p class="explain" id="explain"></p>
+        <p class="src" id="src"></p>
+        <p class="pv" id="pv"></p>
+        <div class="actions">
+          <button class="btn" id="compareBtn">내 수랑 비교하기</button>
+          <button class="btn ghost" id="newBtn">새 포지션</button>
+        </div>
+        <div class="compare" id="compareBox" hidden>
+          <p class="hint" id="compareHint">보드에서 네가 실제로 둔 수를 움직여 봐. 끌어도 되고, 기물을 누른 다음 칸을 눌러도 돼.</p>
+          <p class="trytip" id="tryTip" hidden></p>
+          <div id="compareResult" hidden>
+            <div class="mymove"><span class="lbl">네 수</span> <span id="mySan"></span></div>
+            <div><span class="badge" id="badge"></span><span class="diff" id="diff"></span></div>
+            <p class="explain" id="cmpExplain"></p>
+            <p class="pv" id="cmpPv"></p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <p>최선수 번역기 · 파이썬프로그래밍입문 「생성형 AI를 활용하여 나만의 웹사이트 제작」 과제 (PRD_최선수번역기 기반)</p>
+    <p>최선수 계산: Stockfish 체스 엔진 · 규칙 검사: chess.js · 해설: 엔진 결과를 바탕으로 생성 (엔진이 계산한 수만 설명해)</p>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
+<script>if(typeof Chess==="undefined"){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.js"><\/script>');}</script>
+<script>
+window.__sfSrcP=(async()=>{
+  for(const u of ['https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js']){ try{ const r=await fetch(u); if(r.ok) return await r.text(); }catch(e){} }
+  throw new Error("engine download");
+})();
+</script>
+<script>
+(function(){
+"use strict";
+const GLYPH={k:"\u265A",q:"\u265B",r:"\u265C",b:"\u265D",n:"\u265E",p:"\u265F"};
+const KO={k:"킹",q:"퀸",r:"룩",b:"비숍",n:"나이트",p:"폰"};
+const VAL={p:1,n:3,b:3,r:5,q:9,k:0};
+const FILES="abcdefgh";
+const TAGS=["전술","기물 활동성","킹 안전","폰 구조"];
+const EXAMPLES=[
+  {name:"블랙번 실링 함정",side:"백",fen:"r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",tryFrom:"f3",tryTo:"e5",trySan:"Nxe5"},
+  {name:"블랙번 실링 2단계",side:"백",fen:"r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5",trySan:"Nxf7"},
+  {name:"레갈 함정",side:"흑",fen:"rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R b KQkq - 0 5",trySan:"Bxd1"},
+  {name:"프라이드 리버",side:"백",fen:"r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R w KQkq - 0 6",trySan:"O-O"},
+  {name:"4.Ng5에 대한 대응",side:"흑",fen:"r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",trySan:"Nxe4"},
+  {name:"스칼라 메이트 막기",side:"흑",fen:"r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",trySan:"Nf6"}
+];
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const frame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
+
+/* ---------- Engine ---------- */
+const Engine={
+  send:null, handler:null, mode:null, ready:null,
+  _line(s){ if(typeof s!=="string") return; if(this.handler) this.handler(s); },
+  init(){
+    this.ready=(async()=>{
+      const src=await window.__sfSrcP;
+      const wrap="function(postMessage,close){var onmessage;\n"+src+"\n;return function(c){onmessage({data:c})};}";
+      try{
+        const code="var __f=("+wrap+");var __send=__f(function(s){postMessage(s)},function(){close()});onmessage=function(e){__send(e.data)};";
+        const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+        const w=new Worker(url);
+        const ok=await new Promise(res=>{
+          const t=setTimeout(()=>res(false),15000);
+          w.onmessage=e=>{ if(e.data==="uciok"){clearTimeout(t);res(true);} };
+          w.onerror=ev=>{ ev.preventDefault&&ev.preventDefault(); clearTimeout(t); res(false); };
+          w.postMessage("uci");
+        });
+        if(ok){ this.mode="worker"; w.onmessage=e=>this._line(e.data); this.send=c=>w.postMessage(c); return true; }
+        try{w.terminate();}catch(e){}
+      }catch(e){}
+      // main-thread fallback
+      let gotOk=false;
+      this.handler=s=>{ if(s==="uciok") gotOk=true; };
+      const factory=new Function("postMessage","close","var onmessage;\n"+src+"\n;return function(c){onmessage({data:c})};");
+      const send=factory(s=>this._line(s),()=>{});
+      this.send=send; this.mode="main";
+      send("uci");
+      for(let i=0;i<100 && !gotOk;i++) await sleep(100);
+      this.handler=null;
+      if(!gotOk) throw new Error("engine");
+      return true;
+    })();
+    return this.ready;
+  },
+  async analyze(fen){
+    await this.ready;
+    if(this.mode==="main") await frame();
+    return new Promise((resolve,reject)=>{
+      let last=null;
+      const timer=setTimeout(()=>{ this.handler=null; reject(new Error("timeout")); },30000);
+      this.handler=s=>{
+        if(s.startsWith("info ") && s.includes(" pv ") && !/ multipv [2-9]/.test(s)){
+          const sc=s.match(/ score (cp|mate) (-?\d+)/);
+          const pv=s.match(/ pv (.+)$/);
+          if(sc&&pv&&!/ (upper|lower)bound/.test(s)){
+            const score=sc[1]==="cp"?{cp:+sc[2]}:{mate:+sc[2]}; let mv=pv[1].trim().split(/\s+/);
+            if(last&&last.pv[0]===mv[0]&&mv.length<last.pv.length) mv=last.pv;
+            last={score, pv:mv};
+          }
+        }else if(s.startsWith("bestmove")){
+          clearTimeout(timer); this.handler=null;
+          const bm=s.split(/\s+/)[1];
+          if(!bm||bm==="(none)"||!last){ reject(new Error("none")); return; }
+          resolve({bestmove:bm, score:last.score, pv:last.pv});
+        }
+      };
+      this.send("position fen "+fen);
+      this.send("go depth 16 movetime 3000");
+    });
+  }
+};
+Engine.init().catch(()=>{});
+
+/* ---------- Claude (sample) ---------- */
+const samplePromise=(window.claude&&typeof window.claude.use==="function")?window.claude.use("sample").catch(()=>null):Promise.resolve(null);
+let sampleDenied=false;
+
+/* ---------- helpers ---------- */
+function negate(s){ return s.mate!=null?{mate:-s.mate}:{cp:-s.cp}; }
+function toCp(s){ if(s.mate!=null){ return s.mate>0?3000-s.mate*10:-3000-s.mate*10; } return s.cp; }
+function whiteScore(s,turn){ return turn==="w"?s:negate(s); }
+function fmtWhite(s){
+  if(s.mate!=null){ return (s.mate>0?"":"\u2212")+"M"+Math.abs(s.mate); }
+  const p=s.cp/100; return (p>=0?"+":"\u2212")+Math.abs(p).toFixed(1);
+}
+function evalForPrompt(s){
+  if(s.mate!=null) return s.mate>0?`두는 쪽이 ${s.mate}수 안에 체크메이트할 수 있음`:`상대가 ${-s.mate}수 안에 체크메이트할 수 있음`;
+  const p=s.cp/100; return `두는 쪽 기준 ${p>=0?"+":""}${p.toFixed(2)} (폰 약 ${Math.abs(p).toFixed(1)}개만큼 ${p>=0?"유리":"불리"})`;
+}
+function uciObj(u){ return {from:u.slice(0,2),to:u.slice(2,4),promotion:u.length>4?u[4]:undefined}; }
+function pvToSan(fen,pv,max){
+  const g=new Chess(fen); let num=parseInt(fen.split(" ")[5],10)||1; const out=[];
+  for(let i=0;i<pv.length&&i<(max||8);i++){
+    const turn=g.turn(); const m=g.move(uciObj(pv[i])); if(!m) break;
+    if(turn==="w") out.push(num+". "+m.san); else out.push((i===0?num+"... ":"")+m.san);
+    if(turn==="b") num++;
+  }
+  return out.join(" ");
+}
+function material(g){
+  const t={w:0,b:0}; g.board().forEach(r=>r.forEach(p=>{ if(p) t[p.color]+=VAL[p.type]; })); return t;
+}
+function moveFacts(fen,mvIn,label){
+  const g=new Chess(fen); const color=g.turn();
+  const mv=g.move({from:mvIn.from,to:mvIn.to,promotion:mvIn.promotion||"q"});
+  const L=[];
+  L.push(`${label}: ${mv.san} (${KO[mv.piece]}을(를) ${mv.from}에서 ${mv.to}로)`);
+  if(mv.captured) L.push(`- 이 수로 잡는 기물: 상대 ${KO[mv.captured]}`);
+  if(mv.flags.includes("k")||mv.flags.includes("q")) L.push("- 이 수는 캐슬링이다");
+  if(mv.promotion) L.push(`- 폰이 ${KO[mv.promotion]}으로 승격한다`);
+  if(g.in_checkmate()) L.push("- 이 수는 체크메이트다");
+  else if(g.in_check()) L.push("- 이 수는 체크를 건다");
+  try{
+    const parts=g.fen().split(" "); parts[1]=color; parts[3]="-";
+    const g2=new Chess(parts.join(" "));
+    const caps=[...new Set(safeMoves(g2,{square:mv.to}).filter(m=>m.captured).map(m=>`${KO[m.captured]}(${m.to})`))];
+    if(caps.length) L.push(`- 이 수 뒤에 옮긴 기물이 바로 노리는 상대 기물: ${caps.join(", ")}`);
+  }catch(e){}
+  return {lines:L, san:mv.san, after:g};
+}
+function sideKo(c){ return c==="w"?"백":"흑"; }
+function grade(d){
+  if(d<=0.3) return {t:"괜찮은 수",c:"good"};
+  if(d<=1.0) return {t:"아쉬운 수",c:"inacc"};
+  if(d<=3.0) return {t:"실수",c:"mist"};
+  return {t:"큰 실수",c:"blun"};
+}
+function sampleErrCopy(code){
+  if(code==="not_granted") return {msg:"설명 기능을 허용하지 않아서 엔진 결과만 보여 줄게.",retry:false};
+  if(code==="rate_limited") return {msg:"요청이 몰려서 잠깐 쉬는 중이야. 조금 뒤에 다시 시도해 줘.",retry:true};
+  return {msg:"분석하다가 문제가 생겼어. 다시 한번 해 볼래?",retry:true};
+}
+
+/* ---------- rule-based coach (works without AI) ---------- */
+function jo(w,a,b){ const c=w.charCodeAt(w.length-1); if(c<0xAC00||c>0xD7A3) return w+a; return w+(((c-0xAC00)%28)?a:b); }
+function other(c){ return c==="w"?"b":"w"; }
+function withTurn(g,color){ const p=g.fen().split(" "); p[1]=color; p[3]="-"; try{ return new Chess(p.join(" ")); }catch(e){ return null; } }
+function safeMoves(g,opts){ try{ return g.moves(Object.assign({verbose:true},opts||{})); }catch(e){ return []; } }
+function attackers(g,sq,byColor){
+  // pieces of byColor that can capture on sq (sq must hold a piece of the other color)
+  const g2=withTurn(g,byColor); if(!g2) return [];
+  return safeMoves(g2).filter(m=>m.to===sq&&m.captured).map(m=>({from:m.from,piece:m.piece}));
+}
+function defended(g,sq,color){
+  // is the piece of `color` on sq protected by another piece of `color`?
+  const p=g.get(sq); if(!p) return false;
+  const g2=withTurn(g,color); if(!g2) return false;
+  g2.remove(sq); g2.put({type:"n",color:other(color)},sq);
+  return safeMoves(g2).some(m=>m.to===sq&&m.captured);
+}
+function loosePieces(g,color){
+  // pieces of `color` that the opponent can win: undefended & attacked, or attacked by a cheaper piece
+  const out=[];
+  for(const f of FILES) for(let r=1;r<=8;r++){
+    const sq=f+r, p=g.get(sq); if(!p||p.color!==color||p.type==="k") continue;
+    const att=attackers(g,sq,other(color)); if(!att.length) continue;
+    const cheapest=Math.min(...att.map(a=>VAL[a.piece]||0));
+    if(!defended(g,sq,color)||cheapest<VAL[p.type]) out.push({sq,type:p.type});
+  }
+  return out;
+}
+function matDiff(g,color){ const m=material(g); return m[color]-m[other(color)]; }
+function pvMaterialSwing(fen,pv,color,maxPly){
+  const g=new Chess(fen); const start=matDiff(g,color); let settled=start;
+  const n=Math.min(pv.length,maxPly||6);
+  for(let i=0;i<n;i++){
+    const m=g.move(uciObj(pv[i])); if(!m) break;
+    const next=pv[i+1]?new Chess(g.fen()).move(uciObj(pv[i+1])):null;
+    if(!next||!next.captured) settled=matDiff(g,color);
+  }
+  return settled-start;
+}
+function moveFeatures(fen,mvIn){
+  const g0=new Chess(fen); const me=g0.turn(), opp=other(me);
+  const before=loosePieces(g0,me);
+  let mateThreat=null; const gt=withTurn(g0,opp);
+  if(gt&&!g0.in_check()){ for(const m of safeMoves(gt)){ const t2=new Chess(gt.fen()); t2.move(m.san); if(t2.in_checkmate()){ mateThreat=m.san; break; } } }
+  const g=new Chess(fen); const mv=g.move({from:mvIn.from,to:mvIn.to,promotion:mvIn.promotion||"q"});
+  const F={mv,me,opp,g};
+  F.mate=g.in_checkmate(); F.check=g.in_check(); F.mateThreat=mateThreat;
+  F.castle=mv.flags.includes("k")||mv.flags.includes("q");
+  F.promo=mv.promotion||null;
+  if(mv.captured){
+    const recap=attackers(g,mv.to,opp).length>0;
+    const go=withTurn(g0,opp);
+    var victimHits=go?[...new Set(safeMoves(go,{square:mv.to}).filter(m=>m.captured&&m.captured!=="k"&&VAL[m.captured]>=3).map(m=>`${m.to}의 ${KO[m.captured]}`))]:[];
+    F.capture={hits:victimHits, type:mv.captured, free:!recap, up:VAL[mv.captured]>VAL[mv.piece], even:VAL[mv.captured]===VAL[mv.piece]};
+  }
+  // what the moved piece now attacks
+  const g2=withTurn(g,me);
+  const hits=g2?[...new Map(safeMoves(g2,{square:mv.to}).filter(m=>m.captured).map(m=>[m.to,{sq:m.to,type:m.captured}])).values()]:[];
+  const good=hits.filter(h=>h.type!=="p"&&h.type!=="k"&&(VAL[h.type]>VAL[mv.piece]||!defended(g,h.sq,opp)));
+  if(F.check) good.unshift({sq:"king",type:"k"});
+  F.fork=good.length>=2?good:null;
+  F.threat=!F.fork&&good.length===1&&good[0].type!=="k"?good[0]:null;
+  F.escape=before.some(b=>b.sq===mv.from)&&!loosePieces(g,me).some(b=>b.sq===mv.to);
+  const after=loosePieces(g,me).map(b=>b.sq);
+  F.saved=before.filter(b=>b.sq!==mv.from&&!after.includes(b.sq)&&g.get(b.sq)&&g.get(b.sq).color===me);
+  const home=me==="w"?"1":"8";
+  const moveNo=parseInt(fen.split(" ")[5],10)||1;
+  F.develop=(mv.piece==="n"||mv.piece==="b")&&mv.from[1]===home&&moveNo<=15;
+  F.center=["d4","e4","d5","e5"].includes(mv.to);
+  F.pawn=mv.piece==="p"&&!mv.captured;
+  return F;
+}
+function hangingAfterMove(F){ return loosePieces(F.g,F.me).filter(b=>b.sq===F.mv.to); }
+function scoreLine(s){
+  if(s.mate!=null) return s.mate>0?"":"형세는 불리하지만, 이게 가장 오래 버틸 수 있는 수야.";
+  const p=s.cp/100;
+  if(p>=1.5) return "결과적으로 네 쪽이 확실히 유리해져.";
+  if(p>=0.5) return "이렇게 두면 형세가 조금 더 편해져.";
+  if(p>-0.5) return "형세를 균형 있게 지키는 수야.";
+  return "형세는 아직 불리하지만, 이게 가장 버티기 좋은 수야.";
+}
+function ruleExplainBest(fen,best,score,pv){
+  const F=moveFeatures(fen,best); const mv=F.mv; const S1=[]; const tags=[];
+  const add=t=>{ if(!tags.includes(t)) tags.push(t); };
+  const pName=KO[mv.piece];
+  if(F.mate){ S1.push("이 수로 바로 체크메이트야! 상대 킹이 피할 칸도, 막을 방법도 없어."); add("전술"); add("킹 안전"); }
+  else if(score.mate!=null&&score.mate>0){ S1.push(`이 수부터 정확하게 두면 ${score.mate}수 안에 체크메이트까지 갈 수 있어.`); add("전술"); add("킹 안전"); }
+  if(F.mateThreat&&!F.mate){ S1.push(`상대가 ${F.mateThreat} 수로 바로 체크메이트를 노리고 있었어. 이 수가 그걸 막아.`); add("킹 안전"); }
+  if(F.escape){ S1.push(`${jo(pName,"이","가")} 공격받고 있었는데, 이 수로 안전한 칸으로 피해.`); add("전술"); }
+  if(F.capture&&!F.mate){
+    const c=KO[F.capture.type];
+    let rep1=null; try{ if(pv[1]){ const tg=new Chess(fen); tg.move(uciObj(pv[0])); rep1=tg.move(uciObj(pv[1])); } }catch(e){}
+    if(rep1&&rep1.captured&&rep1.to!==mv.to&&VAL[rep1.captured]>=3) S1.push(`상대 ${jo(c,"을","를")} 잡는 수야. 상대도 ${rep1.san} 수로 ${jo(KO[rep1.captured],"을","를")} 되찾아 가지만, 이게 가장 손해가 적은 길이야.`);
+    else if(F.capture.free) S1.push(`상대 ${jo(c,"을","를")} 공짜로 잡는 수야. 다시 잡아 올 기물이 없어.`);
+    else if(VAL[F.capture.type]<VAL[mv.piece]&&rep1&&rep1.to===mv.to&&rep1.piece==="k"){ S1.push(`${jo(pName,"을","를")} 주고 ${jo(c,"을","를")} 잡는 희생 수야. 상대 킹이 ${rep1.san} 수로 잡으러 나오면 그만큼 위험해져.`); add("킹 안전"); }
+    else if(F.capture.up) S1.push(`${jo(pName,"으로","로")} 더 비싼 ${jo(c,"을","를")} 잡는 거라 기물 교환에서 이득이야.`);
+    else if(F.capture.even&&F.capture.hits.length) S1.push(`${mv.to}에서 네 ${F.capture.hits.join("·")}${F.capture.hits.length>1?"를":jo(F.capture.hits[0],"을","를").slice(-1)} 노리던 상대 ${jo(c,"을","를")} 바로 없애는 수야. 같은 가치끼리 바꾸지만, 위협이 사라지고 네 기물이 더 활발해져.`);
+    else if(F.capture.even) S1.push(`${jo(c,"을","를")} 잡아서 같은 가치의 기물을 맞바꾸는 수야.`);
+    else S1.push(`${jo(c,"을","를")} 잡는 수야.`);
+    add("전술");
+  }
+  if(F.castle){ S1.push("캐슬링으로 킹을 구석으로 숨기고, 룩도 싸움에 참여시켜."); add("킹 안전"); add("기물 활동성"); }
+  if(F.promo){ S1.push(`폰이 끝까지 가서 ${jo(KO[F.promo],"으로","로")} 승격해!`); add("전술"); }
+  if(F.fork){
+    const names=F.fork.map(h=>h.type==="k"?"킹":`${h.sq}의 ${KO[h.type]}`);
+    const last=names.pop();
+    const head=names.map(n=>jo(n,"과","와")).join(" ");
+    S1.push(`${mv.to}에 간 ${jo(pName,"이","가")} ${head} ${jo(last,"을","를")} 동시에 노려${F.check?" (체크)":""}. 상대가 한 번에 다 막기 어려워.`); add("전술");
+  }else if(F.check&&!F.mate){ S1.push("체크를 걸어서, 상대는 다른 계획보다 킹부터 지켜야 해."); add("전술"); }
+  else if(F.threat){ S1.push(`${mv.to}에서 상대 ${jo(KO[F.threat.type],"을","를")} 노리니까 상대가 대응해야 해.`); add("전술"); }
+  // material along engine line
+  if(!F.mate&&!(score.mate!=null&&score.mate>0)){
+    var swing=pvMaterialSwing(fen,pv,F.me,6);
+    if(swing>=2&&!F.capture?.free) S1.push(`엔진 수순대로 가면 기물 점수로 ${swing}점을 앞서게 돼.`);
+    else if(swing<=-2&&score.cp>-50){ S1.push(`잠깐 기물을 ${-swing}점 내주지만, 그 대가로 상대 킹을 몰아붙일 수 있어서 엔진은 이게 더 낫다고 봐.`); add("킹 안전"); }
+  }
+  if(F.saved.length&&!F.mateThreat&&!(typeof swing==='number'&&swing<0)){ const s=F.saved[0]; S1.push(`${s.sq}의 ${jo(KO[s.type],"이","가")} 위험했는데, 이 수로 그 문제도 해결돼.`); add("전술"); }
+  if(F.develop&&!F.capture){ S1.push(`아직 안 나온 ${jo(pName,"을","를")} 꺼내서 전개하는 수야. 기물이 빨리 나올수록 싸움에 쓸 수 있는 힘이 커져.`); add("기물 활동성"); }
+  if(F.center&&!F.capture){ S1.push(`중앙(${mv.to})을 차지하면 기물들이 움직일 공간이 넓어져.`); add(F.pawn?"폰 구조":"기물 활동성"); }
+  else if(F.pawn&&!F.promo){ add("폰 구조"); }
+  if(!S1.length){
+    S1.push("눈에 띄는 전술은 없지만, 엔진이 몇 수 앞까지 계산했을 때 기물 배치가 가장 좋아지는 수야.");
+    add(F.pawn?"폰 구조":"기물 활동성");
+  }
+  const out=S1.slice(0,4); const last=scoreLine(score); if(last) out.push(last);
+  return {text:out.join(" "), tags:tags.slice(0,2)};
+}
+function ruleExplainCompare(fen,best,bestSan,mine,myScore,replyPv,d){
+  const F=moveFeatures(fen,mine); const mv=F.mv; const out=[];
+  const pName=KO[mv.piece];
+  // 1) acknowledge intent
+  if(F.capture) out.push(`${jo(KO[F.capture.type],"을","를")} 잡으려는 생각은 자연스러워.`);
+  else if(F.check) out.push("체크로 상대를 압박하려는 의도는 좋아.");
+  else if(F.castle) out.push("킹을 먼저 안전하게 하려는 건 좋은 습관이야.");
+  else if(F.develop) out.push(`${jo(pName,"을","를")} 꺼내서 전개하려는 방향은 맞아.`);
+  else out.push(`${mv.san} 수도 겉보기엔 그럴듯해.`);
+  // 2) what goes wrong
+  const g=F.g; let reply=null;
+  if(replyPv.length){ reply=new Chess(g.fen()).move(uciObj(replyPv[0])); }
+  if(myScore.mate!=null&&myScore.mate<0){
+    out.push(`그런데 이러면 상대가 ${-myScore.mate}수 안에 체크메이트를 할 수 있어${reply?` (첫 수는 ${reply.san})`:""}.`);
+  }else if(reply&&reply.captured&&VAL[reply.captured]>=3&&!(F.capture&&VAL[F.capture.type]>=VAL[reply.captured])){
+    out.push(`그런데 상대가 바로 ${reply.san} 수로 네 ${jo(KO[reply.captured],"을","를")} 잡아 가.`);
+  }else{
+    const swing=pvMaterialSwing(g.fen(),replyPv,F.opp,6);
+    if(swing>=2) out.push(`그런데 엔진 수순대로 가면 기물 점수로 ${swing}점을 잃게 돼.`);
+    else if(reply&&/[+#]$/.test(reply.san)) out.push(`그런데 상대가 ${reply.san} 체크로 반격해 와.`);
+    else if(hangingAfterMove(F).length) out.push(`그런데 ${mv.to}에 간 ${jo(pName,"이","가")} 지켜지지 않아서 상대에게 노려질 수 있어.`);
+    else if(d>0.3) out.push(`기물을 바로 잃는 건 아니지만, 상대가 ${reply?reply.san+" 수로 ":""}더 편하게 둘 수 있게 돼.`);
+  }
+  // 3) contrast with best
+  if(d>0.3) out.push(`최선수(${bestSan})와 비교하면 평가가 폰 약 ${d.toFixed(1)}개만큼 차이 나. 위의 최선수 설명이랑 같이 봐 봐.`);
+  else out.push(`최선수(${bestSan})와 차이가 거의 없어서, 실전에서는 충분히 둘 만한 수야.`);
+  return out.slice(0,4).join(" ");
+}
+
+/* ---------- state ---------- */
+const S={game:new Chess(), fen:null, orient:"w", res:null, compare:false, selected:null, token:0, arrows:[], busy:false, example:null};
+
+/* ---------- board ---------- */
+function squareOrder(){
+  const ranks=S.orient==="w"?[8,7,6,5,4,3,2,1]:[1,2,3,4,5,6,7,8];
+  const files=S.orient==="w"?[0,1,2,3,4,5,6,7]:[7,6,5,4,3,2,1,0];
+  const out=[]; ranks.forEach((r,ri)=>files.forEach((f,fi)=>out.push({sq:FILES[f]+r,f,r,ri,fi}))); return out;
+}
+function renderBoard(){
+  const b=$("board"); b.textContent="";
+  const g=S.game; const turn=g.turn();
+  let targets=[];
+  if(S.compare&&S.selected) targets=g.moves({square:S.selected,verbose:true}).map(m=>m.to);
+  squareOrder().forEach(o=>{
+    const el=document.createElement("button");
+    el.type="button";
+    el.className="sq "+(((o.f+o.r)%2===0)?"light":"dark");
+    el.dataset.sq=o.sq;
+    const p=g.get(o.sq);
+    if(p){
+      const s=document.createElement("span"); s.className="pc "+p.color; s.textContent=GLYPH[p.type]+"\uFE0E"; el.appendChild(s);
+      if(S.compare&&p.color===turn) el.classList.add("movable");
+    }
+    if(S.selected===o.sq) el.classList.add("sel");
+    if(targets.includes(o.sq)){ const d=document.createElement("span"); d.className=p?"ring":"dot"; el.appendChild(d); }
+    if(o.fi===0){ const c=document.createElement("span"); c.className="coord rank"; c.textContent=o.r; el.appendChild(c); }
+    if(o.ri===7){ const c=document.createElement("span"); c.className="coord file"; c.textContent=FILES[o.f]; el.appendChild(c); }
+    el.setAttribute("aria-label",o.sq+(p?" "+sideKo(p.color)+" "+KO[p.type]:""));
+    el.tabIndex=S.compare?0:-1;
+    b.appendChild(el);
+  });
+  drawArrows();
+}
+function sqCenter(sq){
+  const f=FILES.indexOf(sq[0]), r=+sq[1];
+  const col=S.orient==="w"?f:7-f, row=S.orient==="w"?8-r:r-1;
+  return [col*100+50,row*100+50];
+}
+function drawArrows(){
+  const layer=$("arrowLayer"); layer.textContent="";
+  S.arrows.forEach(a=>{
+    const [x1,y1]=sqCenter(a.from), [x2,y2]=sqCenter(a.to);
+    const dx=x2-x1, dy=y2-y1, len=Math.hypot(dx,dy)||1;
+    const ex=x2-dx/len*28, ey=y2-dy/len*28;
+    const ln=document.createElementNS("http://www.w3.org/2000/svg","line");
+    ln.setAttribute("x1",x1); ln.setAttribute("y1",y1); ln.setAttribute("x2",ex); ln.setAttribute("y2",ey);
+    ln.setAttribute("stroke-width",a.kind==="best"?18:14); ln.setAttribute("stroke-linecap","round");
+    ln.setAttribute("class",a.kind==="best"?"a-best":"a-mine"); ln.setAttribute("opacity","0.85");
+    ln.setAttribute("marker-end",`url(#hd-${a.kind})`);
+    layer.appendChild(ln);
+  });
+}
+function setEvalBar(wScore){
+  let pct=50;
+  if(wScore){ if(wScore.mate!=null) pct=wScore.mate>0?97:3; else { const x=Math.max(-1000,Math.min(1000,wScore.cp)); pct=50+50*(2/(1+Math.exp(-0.004*x))-1); pct=Math.max(3,Math.min(97,pct)); } }
+  const fill=$("evalFill"); fill.style.height=(S.orient==="w"?pct:100-pct)+"%";
+  fill.parentElement.style.transform=S.orient==="w"?"":"rotate(180deg)";
+}
+
+/* ---------- pointer interaction ---------- */
+let drag=null;
+function sqFromPoint(x,y){ const el=document.elementFromPoint(x,y); const s=el&&el.closest&&el.closest(".sq"); return s?s.dataset.sq:null; }
+function tapSquare(sq){
+  if(!S.compare||S.busy) return;
+  const g=S.game; const p=g.get(sq);
+  if(S.selected){
+    if(sq===S.selected){ S.selected=null; renderBoard(); return; }
+    const legal=g.moves({square:S.selected,verbose:true}).some(m=>m.to===sq);
+    if(legal){ tryMove(S.selected,sq); return; }
+    if(p&&p.color===g.turn()){ S.selected=sq; renderBoard(); return; }
+    illegal(); S.selected=null; renderBoard(); return;
+  }
+  if(p&&p.color===g.turn()){ S.selected=sq; renderBoard(); }
+}
+$("board").addEventListener("pointerdown",e=>{
+  const el=e.target.closest(".sq"); if(!el||!S.compare||S.busy) return;
+  const sq=el.dataset.sq; const p=S.game.get(sq);
+  const wasSelected=S.selected;
+  tapSquare(sq);
+  if(p&&p.color===S.game.turn()&&S.selected===sq){ drag={from:sq,x:e.clientX,y:e.clientY,on:false,ghost:null,wasSelected}; }
+  e.preventDefault();
+});
+document.addEventListener("pointermove",e=>{
+  if(!drag) return;
+  if(!drag.on && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){
+    drag.on=true;
+    const src=document.querySelector(`.sq[data-sq="${drag.from}"] .pc`);
+    if(src){ const gh=src.cloneNode(true); gh.classList.add("dragghost"); gh.style.fontSize=getComputedStyle(src).fontSize; document.body.appendChild(gh); drag.ghost=gh; src.classList.add("lift"); }
+  }
+  if(drag.on&&drag.ghost){ drag.ghost.style.left=e.clientX+"px"; drag.ghost.style.top=e.clientY+"px"; }
+});
+document.addEventListener("pointerup",e=>{
+  if(!drag) return;
+  const d=drag; drag=null;
+  if(d.ghost) d.ghost.remove();
+  if(!d.on) return;
+  const to=sqFromPoint(e.clientX,e.clientY);
+  if(!to||to===d.from){ renderBoard(); return; }
+  const legal=S.game.moves({square:d.from,verbose:true}).some(m=>m.to===to);
+  if(legal) tryMove(d.from,to); else { illegal(); S.selected=null; renderBoard(); }
+});
+$("board").addEventListener("click",e=>{
+  if(e.detail!==0) return; // keyboard only
+  const el=e.target.closest(".sq"); if(el) tapSquare(el.dataset.sq);
+});
+let toastT=null;
+function illegal(){ const t=$("toast"); t.textContent="그 수는 둘 수 없어!"; clearTimeout(toastT); toastT=setTimeout(()=>t.textContent="",2000); }
+
+/* ---------- UI helpers ---------- */
+function showErr(msg,retryFn){
+  $("errText").textContent=msg; $("errBox").hidden=false;
+  $("retryBtn").hidden=!retryFn; $("retryBtn").onclick=retryFn||null;
+}
+function hideErr(){ $("errBox").hidden=true; }
+function setOverlay(on,text){ $("overlay").classList.toggle("on",on); if(text) $("overlay").textContent=text; }
+function updateAnalyzeBtn(){ $("analyzeBtn").disabled=!$("fen").value.trim()||S.busy; }
+
+/* ---------- validation ---------- */
+function validateFen(raw){
+  if(raw.length>100) return "bad";
+  const v=new Chess().validate_fen(raw);
+  if(!v.valid) return "bad";
+  const place=raw.split(" ")[0];
+  if((place.match(/K/g)||[]).length!==1||(place.match(/k/g)||[]).length!==1) return "bad";
+  const g=new Chess(raw);
+  if(g.in_checkmate()||g.in_stalemate()) return "over";
+  if(g.insufficient_material()) return "over";
+  return "ok";
+}
+
+/* ---------- main analyze ---------- */
+async function analyze(){
+  const raw=$("fen").value.trim().replace(/\s+/g," ");
+  $("fenErr").hidden=true; $("fen").classList.remove("bad"); $("overNotice").hidden=true;
+  if(!raw) return;
+  const v=validateFen(raw);
+  if(v==="bad"){ $("fen").classList.add("bad"); $("fenErr").textContent="FEN 형식이 이상해. 처음부터 끝까지 한 줄로 복사했는지 확인해 줘!"; $("fenErr").hidden=false; return; }
+  if(v==="over"){ $("overNotice").textContent="이미 게임이 끝난 포지션이야. 끝나기 한두 수 전 포지션을 넣어 봐!"; $("overNotice").hidden=false; return; }
+
+  const token=++S.token;
+  S.game=new Chess(raw); S.fen=S.game.fen(); S.orient=S.game.turn();
+  S.compare=false; S.selected=null; S.arrows=[]; S.res=null; S.busy=true;
+  hideErr(); $("emptyState").hidden=true; $("result").hidden=true; $("compareBox").hidden=true; $("compareResult").hidden=true;
+  $("evText").textContent=""; setEvalBar(null);
+  renderBoard(); updateAnalyzeBtn();
+  setOverlay(true,"엔진이 생각 중이야…");
+  let r;
+  try{ r=await Engine.analyze(S.fen); }
+  catch(e){
+    if(token!==S.token) return;
+    S.busy=false; setOverlay(false); updateAnalyzeBtn();
+    showErr("분석하다가 문제가 생겼어. 다시 한번 해 볼래?",analyze); return;
+  }
+  if(token!==S.token) return;
+  S.busy=false; setOverlay(false); updateAnalyzeBtn();
+
+  const bm=uciObj(r.bestmove);
+  const facts=moveFacts(S.fen,bm,"최선수");
+  S.res={best:bm, uci:r.bestmove, san:facts.san, score:r.score, pv:r.pv, facts:facts.lines, pvSan:pvToSan(S.fen,r.pv,8)};
+  S.arrows=[{from:bm.from,to:bm.to,kind:"best"}];
+  renderBoard();
+  const ws=whiteScore(r.score,S.game.turn());
+  setEvalBar(ws);
+  $("evText").innerHTML="";
+  const t1=document.createTextNode("평가 "); const b=document.createElement("b"); b.textContent=fmtWhite(ws);
+  const t2=document.createTextNode(ws.mate!=null?(ws.mate>0?" · 백이 메이트를 노려":" · 흑이 메이트를 노려"):(Math.abs(ws.cp)<30?" · 비슷한 형세":(ws.cp>0?" · 백 우세":" · 흑 우세")));
+  $("evText").append(t1,b,t2);
+
+  $("bestLabel").textContent=sideKo(S.game.turn())+"의 최선수";
+  $("san").textContent=facts.san;
+  $("pv").textContent=""; const pl=document.createTextNode("엔진 예상 수순 "); const ps=document.createElement("span"); ps.textContent=S.res.pvSan; $("pv").append(pl,ps);
+  $("result").hidden=false;
+  explainBest(token);
+}
+
+function renderTags(tags){ const tg=$("tags"); tg.textContent=""; tags.forEach(x=>{ const s=document.createElement("span"); s.className="tag"; s.textContent=x; tg.appendChild(s); }); }
+async function explainBest(token){
+  const ex=$("explain"), src=$("src"); const R=S.res;
+  // 1) instant rule-based explanation (works anywhere)
+  try{ const rb=ruleExplainBest(S.fen,R.best,R.score,R.pv); renderTags(rb.tags); ex.textContent=rb.text; }
+  catch(e){ renderTags([]); ex.textContent="엔진이 이 수를 가장 좋다고 계산했어. 아래 예상 수순을 따라가 보면 흐름이 보일 거야."; }
+  ex.classList.remove("waiting"); src.textContent="자동 해설 · 엔진 결과를 규칙으로 분석";
+  // 2) richer AI explanation when the page runs inside Claude
+  const sample=await samplePromise;
+  if(token!==S.token||!sample||sampleDenied) return;
+  src.textContent="AI 코치가 더 자세한 해설을 쓰는 중이야…";
+  const g=S.game; const mat=material(g);
+  const prompt=[
+    "너는 레이팅 1000 정도의 체스 초보에게 복기를 도와주는 친근한 코치야. 반드시 반말로 써.",
+    "아래는 체스 엔진(Stockfish)이 계산한 결과와, 프로그램이 규칙으로 확인한 사실이야.",
+    "규칙: 이 정보만 근거로 설명해. 네가 직접 다른 수를 계산하거나 추천하지 마. 여기에 없는 기물 위치나 수를 지어내지 마. 수는 기보 표기 그대로 써(예: Nxd4).",
+    "",
+    `포지션(FEN): ${S.fen}`,
+    `두는 쪽: ${sideKo(g.turn())}`,
+    ...R.facts,
+    `기물 점수(폰1·나이트3·비숍3·룩5·퀸9): 백 ${mat.w}, 흑 ${mat.b}`,
+    `엔진 예상 수순: ${R.pvSan}`,
+    `엔진 평가(최선수를 뒀을 때): ${evalForPrompt(R.score)}`,
+    "",
+    "할 일:",
+    "1) 이 최선수가 왜 최선인지 3~5문장으로 설명해. 수순에서 상대가 어떻게 대응하고 그 결과 무엇이 좋아지는지를 이용해. 점수 숫자는 꼭 필요할 때만 써.",
+    `2) 판단 기준 태그를 다음 중 1~2개 골라: ${TAGS.join(", ")}`,
+    '다른 말 없이 JSON으로만 답해: {"tags":["..."],"explanation":"..."}'
+  ].join("\n");
+  try{
+    const out=await sample.json(prompt,{modelTier:"default"});
+    if(token!==S.token) return;
+    const text=out&&typeof out.explanation==="string"&&out.explanation.trim();
+    if(!text){ src.textContent="자동 해설 · 엔진 결과를 규칙으로 분석"; return; }
+    const tags=(Array.isArray(out.tags)?out.tags:[]).filter(x=>TAGS.includes(x)).slice(0,2);
+    if(tags.length) renderTags(tags);
+    ex.textContent=text; src.textContent="AI 코치 해설 · 엔진이 계산한 수만 근거로 설명";
+  }catch(e){
+    if(token!==S.token) return;
+    if(e&&e.code==="not_granted") sampleDenied=true;
+    src.textContent="자동 해설 · 엔진 결과를 규칙으로 분석";
+  }
+}
+
+/* ---------- compare ---------- */
+async function tryMove(from,to){
+  const g=new Chess(S.fen);
+  const mv=g.move({from,to,promotion:"q"});
+  S.selected=null;
+  if(!mv){ illegal(); renderBoard(); return; }
+  const token=S.token; const R=S.res;
+  const mine={from:mv.from,to:mv.to,promotion:mv.promotion};
+  S.arrows=[{from:mine.from,to:mine.to,kind:"mine"},{from:R.best.from,to:R.best.to,kind:"best"}];
+  renderBoard();
+  $("compareResult").hidden=false; $("compareHint").hidden=true; $("tryTip").hidden=true;
+  $("mySan").textContent=mv.san;
+  const badge=$("badge"), diffEl=$("diff"), cx=$("cmpExplain"), cpv=$("cmpPv");
+  const sameBest=mine.from===R.best.from&&mine.to===R.best.to&&(mine.promotion||"q")===(R.best.promotion||"q");
+  if(sameBest){
+    badge.className="badge good"; badge.textContent="엔진이랑 똑같은 수야!"; diffEl.textContent="";
+    cx.textContent="위의 최선수 설명을 한 번 더 읽어 봐. 왜 이 수를 골랐는지 말로 설명할 수 있으면 완벽해."; cpv.textContent="";
+    const ex=$("explain"); ex.classList.remove("flash"); void ex.offsetWidth; ex.classList.add("flash");
+    return;
+  }
+  badge.className="badge"; badge.textContent=""; diffEl.textContent=""; cpv.textContent="";
+  cx.classList.add("waiting"); cx.textContent="엔진이 네 수를 확인하는 중이야…";
+  S.busy=true; setOverlay(true,"엔진이 네 수를 보는 중이야…");
+  let myScore, replyPv=[];
+  try{
+    if(g.in_checkmate()) myScore={mate:1};
+    else if(g.game_over()) myScore={cp:0};
+    else { const r=await Engine.analyze(g.fen()); myScore=negate(r.score); replyPv=r.pv; }
+  }catch(e){
+    if(token!==S.token) return;
+    S.busy=false; setOverlay(false);
+    cx.textContent=""; showErr("분석하다가 문제가 생겼어. 다시 한번 해 볼래?",()=>{ hideErr(); tryMove(from,to); }); return;
+  }
+  if(token!==S.token) return;
+  S.busy=false; setOverlay(false); renderBoard();
+  const d=Math.max(0,(toCp(R.score)-toCp(myScore))/100);
+  const gr=grade(d);
+  badge.className="badge "+gr.c; badge.textContent=gr.t;
+  diffEl.textContent="평가 차이 "+(d<0.05?"0.0":"\u2212"+d.toFixed(1));
+  const replySan=replyPv.length?pvToSan(g.fen(),replyPv,6):"";
+  cpv.textContent=""; if(replySan){ const pl=document.createTextNode("네 수 뒤 엔진 예상 수순 "); const ps=document.createElement("span"); ps.textContent=replySan; cpv.append(pl,ps); }
+
+  cx.classList.remove("waiting");
+  try{ cx.textContent=ruleExplainCompare(S.fen,R.best,R.san,mine,myScore,replyPv,d); }
+  catch(e){ cx.textContent=`최선수 ${R.san}와 비교하면 평가가 폰 약 ${d.toFixed(1)}개만큼 차이 나.`; }
+  const sample=await samplePromise;
+  if(token!==S.token||!sample||sampleDenied) return;
+  const myFacts=moveFacts(S.fen,mine,"내가 둔 수");
+  const prompt=[
+    "너는 레이팅 1000 정도의 체스 초보에게 복기를 도와주는 친근한 코치야. 반드시 반말로 써.",
+    "아래는 체스 엔진(Stockfish)이 계산한 결과와, 프로그램이 규칙으로 확인한 사실이야.",
+    "규칙: 이 정보만 근거로 설명해. 네가 직접 수를 계산하거나 다른 수를 추천하지 마. 여기에 없는 기물 위치나 수를 지어내지 마. 수는 기보 표기 그대로 써.",
+    "",
+    `포지션(FEN): ${S.fen}`,
+    `두는 쪽: ${sideKo(S.game.turn())}`,
+    ...R.facts,
+    `최선수 뒤 엔진 예상 수순: ${R.pvSan}`,
+    `최선수 평가: ${evalForPrompt(R.score)}`,
+    "",
+    ...myFacts.lines,
+    replySan?`내 수 뒤 엔진이 예상한 진행(상대의 최선 대응부터): ${replySan}`:"",
+    `내 수 평가: ${evalForPrompt(myScore)}`,
+    `최선수와의 차이: 폰 약 ${d.toFixed(1)}개, 등급: ${gr.t}`,
+    "",
+    "할 일: 내가 둔 수가 왜 아쉬운지 2~4문장으로 설명해. 내 수 뒤 상대가 어떻게 대응하는지, 최선수와 무엇이 다른지를 이용해. 첫 문장은 내 수의 의도를 인정해 주고 시작해.",
+    '다른 말 없이 JSON으로만 답해: {"explanation":"..."}'
+  ].filter(x=>x!=="").join("\n");
+  try{
+    const out=await sample.json(prompt,{modelTier:"default"});
+    if(token!==S.token) return;
+    const text=out&&typeof out.explanation==="string"&&out.explanation.trim();
+    if(text) cx.textContent=text;
+  }catch(e){ if(e&&e.code==="not_granted") sampleDenied=true; }
+}
+
+/* ---------- wiring ---------- */
+$("fen").addEventListener("input",()=>{ S.example=null; $("fen").classList.remove("bad"); $("fenErr").hidden=true; $("overNotice").hidden=true; updateAnalyzeBtn(); });
+$("fen").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!$("analyzeBtn").disabled) analyze(); });
+$("analyzeBtn").addEventListener("click",analyze);
+EXAMPLES.forEach(ex=>{
+  const b=document.createElement("button"); b.type="button"; b.className="chip";
+  b.textContent=ex.name; const sm=document.createElement("small"); sm.textContent=ex.side+" 차례"; b.appendChild(sm);
+  b.addEventListener("click",()=>{ $("fen").value=ex.fen; S.example=ex; updateAnalyzeBtn(); analyze(); });
+  $("chips").appendChild(b);
+});
+$("compareBtn").addEventListener("click",()=>{
+  S.compare=true; S.selected=null; $("compareBox").hidden=false; $("compareHint").hidden=false; $("compareResult").hidden=true;
+  const ex=S.example&&S.example.fen===S.fen?S.example:null;
+  $("tryTip").hidden=!ex; if(ex) $("tryTip").textContent=`이 예시에서는 함정 수 ${ex.trySan}를 둬 보고, 최선수랑 뭐가 다른지 비교해 봐.`;
+  S.arrows=S.res?[{from:S.res.best.from,to:S.res.best.to,kind:"best"}]:[]; renderBoard();
+});
+$("newBtn").addEventListener("click",()=>{
+  S.token++; S.compare=false; S.selected=null; S.arrows=[]; S.res=null; S.busy=false; setOverlay(false); hideErr();
+  $("result").hidden=true; $("emptyState").hidden=false; $("evText").textContent=""; setEvalBar(null);
+  $("fen").value=""; S.example=null; updateAnalyzeBtn(); renderBoard(); $("fen").focus();
+});
+renderBoard(); setEvalBar(null);
+})();
+</script>
+</body>
+</html>
